@@ -63,7 +63,7 @@
 
 ---
 
-## 4. Hướng dẫn thực hiện từng bước
+## 4. Hướng dẫn thực hiện từng bước (kèm bước chụp ảnh)
 
 ### Bước 0: Khởi động & kiểm tra hệ thống
 
@@ -80,17 +80,17 @@ docker exec -it Server bash
 docker exec -it Attacker bash
 ```
 
-Kiểm tra thông số và kết nối:
-
-```bash
-# Trên từng container
-ifconfig
-arp -n
-
-# Kiểm tra ping giữa các máy
-ping -c 3 10.96.3.20   # từ User / Attacker
-ping -c 3 10.96.3.10   # từ Server / Attacker
-```
+1. Kiểm tra IP/MAC trên từng container bằng `ifconfig`:
+   - Trên `User`: chạy `ifconfig` -> **Chụp Ảnh 1** (thấy `10.96.3.10`, MAC `42:b5:d7:b6:2a:07`).
+   - Trên `Server`: chạy `ifconfig` -> **Chụp Ảnh 2** (thấy `10.96.3.20`, MAC `3a:34:e9:49:83:e9`).
+   - Trên `Attacker`: chạy `ifconfig` -> **Chụp Ảnh 3** (thấy `10.96.3.51`, MAC `e6:f0:bd:4a:fd:5d`).
+2. Kiểm tra kết nối `ping` giữa các máy:
+   - Trên `User`: chạy `ping -c 3 10.96.3.20` -> **Chụp Ảnh 4**.
+   - Trên `Attacker`: chạy `ping -c 3 10.96.3.10` -> **Chụp Ảnh 5**.
+   - Trên `Attacker`: chạy `ping -c 3 10.96.3.20` -> **Chụp Ảnh 6**.
+3. Kiểm tra bảng ARP ban đầu:
+   - Trên `User`: chạy `arp -n` -> **Chụp Ảnh 7** (`10.96.3.20` -> `3a:34:e9:49:83:e9`).
+   - Trên `Server`: chạy `arp -n` -> **Chụp Ảnh 8** (`10.96.3.10` -> `42:b5:d7:b6:2a:07`).
 
 ### Kịch bản 1 (KB1): ARP Cache Poisoning cơ bản
 
@@ -102,15 +102,17 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
    ```bash
    python3 /attack/scenario1.py
    ```
-3. Trên `User` và `Server`, kiểm tra bảng ARP:
+3. Dừng bắt gói trên Wireshark, chọn gói `ARP Reply` (`10.96.3.20 is at e6:f0:bd:4a:fd:5d`), mở rộng **Ethernet II** và **Address Resolution Protocol (reply)** ở khung dưới -> **Chụp Ảnh 9** *(và ghi lại số `No.` để điền vào báo cáo)*.
+4. Trên `User` (và `Server`), kiểm tra bảng ARP:
    ```bash
    arp -n
    ```
-4. Dừng Wireshark, lưu file `.pcapng` / `.pcap` và chụp ảnh kết quả vào báo cáo.
+   -> **Chụp Ảnh 10** (`User` bị đổi `10.96.3.20` sang MAC `e6:f0:bd:4a:fd:5d`).
+5. Lưu file `.pcapng` / `.pcap` trên Wireshark (tùy chọn lưu kết quả).
 
 ### Kịch bản 3 (KB3): Man-in-the-Middle (MITM)
 
-1. Trên `User` (Terminal 1), bắt lưu lượng (nếu cần nộp file `.pcap` riêng):
+1. Trên `User` (Terminal 1), bắt lưu lượng:
    ```bash
    tcpdump -i eth0 -n -w /tmp/user_kb3.pcap
    ```
@@ -126,33 +128,49 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
    ```bash
    nc -lp 10101
    ```
-5. Trên `User` (Terminal 2), kết nối tới `Server` và gửi thử thông điệp **trước khi tấn công**:
+5. Trên `User` (Terminal 2), kết nối tới `Server` và gửi thử thông điệp **trước khi tấn công** (vd: `hello server`):
    ```bash
    nc 10.96.3.20 10101
    ```
+   - **Chụp Ảnh 13:** Terminal `User` gửi `hello server` (hoặc gói TCP trên `User`).
+   - **Chụp Ảnh 14:** Terminal `Server` nhận nguyên văn `hello server` (hoặc gói TCP trên `Server`).
 6. Trên `Attacker` (Terminal 1), tắt IP forwarding và chạy đầu độc ARP liên tục:
    ```bash
    sysctl net.ipv4.ip_forward=0
    python3 /attack/kb3_arp_poison.py
    ```
-7. Trên `Attacker` (Terminal 2), chạy script MITM:
+7. Trên Wireshark (lọc `arp`), thấy các cặp gói `ARP Reply` gửi liên tục mỗi `0.5s` -> **Chụp Ảnh 11**.
+8. Trên `User` và `Server` (mở terminal phụ), kiểm tra bảng ARP:
+   ```bash
+   arp -n
+   ```
+   -> **Chụp Ảnh 12** (cả hai máy đều trỏ MAC đối phương về `e6:f0:bd:4a:fd:5d`).
+9. Trên `Attacker` (Terminal 2), chạy script MITM:
    ```bash
    python3 /attack/mitm.py
    ```
-8. Trên `User`, nhập thông điệp chữ thường (ví dụ: `hello server`) và kiểm tra bên `Server` nhận được chữ in hoa (`HELLO SERVER`).
-9. Dừng `tcpdump` trên `User` và `Server`, copy file `.pcap` ra máy host nếu cần:
+10. Trên `User`, nhập lại thông điệp chữ thường (vd: `hello server`) và quan sát kết quả bên `Server` (`HELLO SERVER`):
+    - **Chụp Ảnh 15:** Terminal `User` gửi `hello server` (hoặc gói TCP trên `User`).
+    - **Chụp Ảnh 16:** Terminal `Server` nhận `HELLO SERVER` (hoặc gói TCP trên `Server`).
+11. Dừng `tcpdump` trên `User` và `Server`, copy file `.pcap` ra máy host nếu cần:
+    ```bash
+    docker cp User:/tmp/user_kb3.pcap ./
+    docker cp Server:/tmp/server_kb3.pcap ./
+    ```
+
+### Phòng chống tấn công (nếu bài thi yêu cầu thêm)
+
+1. Trên `User`, thiết lập ánh xạ ARP tĩnh rồi kiểm tra lại bằng `arp -n`:
    ```bash
-   docker cp User:/tmp/user_kb3.pcap ./
-   docker cp Server:/tmp/server_kb3.pcap ./
+   arp -s 10.96.3.20 3a:34:e9:49:83:e9
+   arp -n
    ```
-
-### Phòng chống tấn công (tham khảo)
-
-Thiết lập ánh xạ ARP tĩnh trên `User` để ngăn bị đầu độc:
-
-```bash
-arp -s 10.96.3.20 3a:34:e9:49:83:e9
-```
+   -> **Chụp Ảnh 17** (thấy cờ `CM` ở dòng `10.96.3.20`).
+2. Trên `Attacker`, chạy lại tấn công:
+   ```bash
+   python3 /attack/scenario1.py
+   ```
+3. Trên `User`, kiểm tra lại bảng ARP bằng `arp -n` -> **Chụp Ảnh 18** (`10.96.3.20` vẫn giữ nguyên MAC thật `3a:34:e9:49:83:e9`).
 
 ---
 
