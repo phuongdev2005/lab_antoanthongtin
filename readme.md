@@ -16,9 +16,11 @@
 | Server (`HostB`) | `Server` | `eth0` | `10.96.3.20/24` | `3a:34:e9:49:83:e9` |
 | Attacker (`HostM`) | `Attacker` | `eth0` | `10.96.3.51/24` | `e6:f0:bd:4a:fd:5d` |
 
-- **Card mạng bridge trên máy host (Wireshark):** Thay đổi theo mỗi lần tạo lại mạng `net-10.96.3.0` (hiện tại là `br-a9ee650eda8a`). Kiểm tra nhanh bằng lệnh:
+- **Card mạng bridge trên máy host (Wireshark):** Thay đổi theo mỗi lần tạo lại mạng `net-10.96.3.0` (hiện tại là `br-a9ee650eda8a`). Kiểm tra nhanh bằng một trong các lệnh sau:
   ```bash
   docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}'
+  # Hoặc xem Network ID rồi ghép tiền tố br- (vd: a9ee650eda8a -> br-a9ee650eda8a):
+  docker network ls --filter name=net-10.96.3.0
   ```
 - **Thư mục làm việc:** `Lab02.ARP_Cache_Poisonin/Lab02.ARP_Cache_Poisoning/arp_attack/`
 
@@ -41,8 +43,10 @@
 - **1. Kiểm tra tên card mạng bridge hiện tại:**
   ```bash
   docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}'
+  # Hoặc xem Network ID rồi ghép tiền tố br-:
+  docker network ls --filter name=net-10.96.3.0
   ```
-  *(Thay kết quả `br-...` vào `<br-interface>` ở các lệnh dưới)*
+  *(Thay kết quả `br-...` — hiện tại là `br-a9ee650eda8a` — vào `<br-interface>` ở các lệnh dưới, hoặc gán biến `BR_IF=$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')` để dùng `$BR_IF`)*
 
 - **2. Mở Wireshark bắt ngay cho Kịch bản 1 (lọc sẵn `arp`):**
   ```bash
