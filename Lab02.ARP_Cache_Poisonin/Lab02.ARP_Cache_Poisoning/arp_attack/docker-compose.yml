@@ -1,0 +1,53 @@
+version: "3"
+
+services:
+    HostA:
+        image: handsonsecurity/seed-ubuntu:large
+        container_name: User
+        tty: true
+        cap_add:
+                - ALL
+        networks:
+            net-10.96.3.0:
+                ipv4_address: 10.96.3.10
+        command: bash -c "
+                      /etc/init.d/openbsd-inetd start &&
+                      tail -f /dev/null
+                 "
+                  
+    HostB:
+        image: handsonsecurity/seed-ubuntu:large
+        container_name: Server
+        tty: true
+        cap_add:
+                - ALL
+        networks:
+            net-10.96.3.0:
+                ipv4_address: 10.96.3.20
+
+        command: bash -c "
+                      /etc/init.d/openbsd-inetd start &&
+                      tail -f /dev/null
+                 "
+
+    HostM:
+        image: handsonsecurity/seed-ubuntu:large
+        container_name: Attacker
+        tty: true
+        cap_add:
+                - ALL
+        privileged: true
+        volumes:
+                - ./volumes:/volumes
+                - ./attack:/attack
+        networks:
+            net-10.96.3.0:
+                ipv4_address: 10.96.3.51
+
+networks:
+    net-10.96.3.0:
+        name: net-10.96.3.0
+        ipam:
+            config:
+                - subnet: 10.96.3.0/24
+
