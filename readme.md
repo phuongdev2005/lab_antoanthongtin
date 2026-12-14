@@ -36,28 +36,29 @@
 
 ## 3. Lệnh gọi Wireshark nhanh (chạy trên máy Host)
 
-> Nếu user chưa thuộc nhóm `wireshark` thì thêm `sudo` trước `wireshark`. Các lệnh dưới đây tự động lấy tên card `br-...` của mạng `net-10.96.3.0` nên không cần sửa tay khi dựng lại container.
+> Nếu user chưa thuộc nhóm `wireshark` thì thêm `sudo` trước `wireshark`.
 
-- **Kiểm tra tên card mạng bridge hiện tại:**
+- **1. Kiểm tra tên card mạng bridge hiện tại:**
   ```bash
-  BR=$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')
-  echo "$BR"
+  docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}'
   ```
-- **Mở Wireshark bắt ngay cho Kịch bản 1 (lọc sẵn `arp`):**
+  *(Thay kết quả `br-...` vào `<br-interface>` ở các lệnh dưới)*
+
+- **2. Mở Wireshark bắt ngay cho Kịch bản 1 (lọc sẵn `arp`):**
   ```bash
-  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp" &
+  wireshark -i <br-interface> -k -Y "arp" &
   ```
-- **Mở Wireshark bắt ngay cho Kịch bản 3 (lọc sẵn `arp` và lưu lượng `nc` cổng `10101`):**
+- **3. Mở Wireshark bắt ngay cho Kịch bản 3 (lọc sẵn `arp` và lưu lượng `nc` cổng `10101`):**
   ```bash
-  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp or tcp.port == 10101" &
+  wireshark -i <br-interface> -k -Y "arp or tcp.port == 10101" &
   ```
-- **Mở Wireshark bắt toàn bộ trên bridge và tự động lưu ra file `.pcapng`:**
+- **4. Mở Wireshark bắt toàn bộ trên bridge và tự động lưu ra file `.pcapng`:**
   ```bash
-  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -w kb1_capture.pcapng &
+  wireshark -i <br-interface> -k -w kb1_capture.pcapng &
   ```
-- **Hoặc bắt nhanh bằng `tcpdump` trên host rồi mở lại bằng Wireshark:**
+- **5. Hoặc bắt nhanh bằng `tcpdump` trên host rồi mở lại bằng Wireshark:**
   ```bash
-  sudo tcpdump -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -n -w capture.pcap
+  sudo tcpdump -i <br-interface> -n -w capture.pcap
   ```
 
 ---
@@ -93,9 +94,9 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
 
 ### Kịch bản 1 (KB1): ARP Cache Poisoning cơ bản
 
-1. Trên máy host, mở Wireshark bằng lệnh:
+1. Trên máy host, kiểm tra tên bridge (`docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}'`) rồi mở Wireshark:
    ```bash
-   wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp" &
+   wireshark -i <br-interface> -k -Y "arp" &
    ```
 2. Trên container `Attacker`, chạy script tấn công:
    ```bash
@@ -117,9 +118,9 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
    ```bash
    tcpdump -i eth0 -n -w /tmp/server_kb3.pcap
    ```
-3. Trên máy host, mở Wireshark bắt gói:
+3. Trên máy host, mở Wireshark bắt gói (dùng `<br-interface>` vừa kiểm tra):
    ```bash
-   wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp or tcp.port == 10101" &
+   wireshark -i <br-interface> -k -Y "arp or tcp.port == 10101" &
    ```
 4. Trên `Server` (Terminal 2), mở cổng lắng nghe:
    ```bash
