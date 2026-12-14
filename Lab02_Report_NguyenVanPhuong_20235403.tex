@@ -1,0 +1,154 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!8}
+}
+
+% Macro khung cho anh chup man hinh (thay bang \includegraphics khi chen anh)
+\newcommand{\imgplaceholder}[2]{%
+    \begin{center}
+        \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}
+        \textbf{[#1]} \\ \textit{#2}
+        \vspace{1.2cm}}}
+    \end{center}
+}
+
+\begin{document}
+
+\begin{center}
+    {\Large \textbf{BÁO CÁO BÀI THỰC HÀNH SỐ 2}}\\[0.3cm]
+    {\large \textbf{PHÂN TÍCH KỸ THUẬT TẤN CÔNG ARP CACHE POISONING}}\\[0.2cm]
+    {\normalsize \textbf{Đề 2: Lab02 (Kịch bản 1 + Kịch bản 3)}}
+\end{center}
+
+\vspace{0.4cm}
+\noindent
+\textbf{Họ và tên sinh viên:} Nguyễn Văn Phương\\
+\textbf{MSSV:} 20235403\\
+\textbf{Topo mạng:} \texttt{10.96.3.0/24} ($x = 96$, $y = 03 \rightarrow 3$)
+
+\vspace{0.3cm}
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Tên máy} & \textbf{Tên card mạng} & \textbf{Địa chỉ IP/Mặt nạ} & \textbf{Địa chỉ MAC} \\ \hline
+User (\texttt{HostA}) & \texttt{eth0} & \texttt{10.96.3.10/24} & \texttt{42:b5:d7:b6:2a:07} \\ \hline
+Server (\texttt{HostB}) & \texttt{eth0} & \texttt{10.96.3.20/24} & \texttt{3a:34:e9:49:83:e9} \\ \hline
+Attacker (\texttt{HostM}) & \texttt{eth0} & \texttt{10.96.3.51/24} & \texttt{e6:f0:bd:4a:fd:5d} \\ \hline
+\end{tabular}
+\caption{Thông số mạng các container trong bài thực hành}
+\end{table}
+
+% =========================================================
+\section{Triển khai và cấu hình hệ thống (1 điểm)}
+
+\subsection{Xác định địa chỉ IP/MAC của các container thông qua dòng lệnh (0.25 điểm)}
+Thực hiện lệnh \texttt{ifconfig} trên từng container \texttt{User}, \texttt{Server}, \texttt{Attacker}:
+\imgplaceholder{Ảnh 1}{Kết quả lệnh \texttt{ifconfig} trên máy User (\texttt{10.96.3.10}, MAC \texttt{42:b5:d7:b6:2a:07})}
+\imgplaceholder{Ảnh 2}{Kết quả lệnh \texttt{ifconfig} trên máy Server (\texttt{10.96.3.20}, MAC \texttt{3a:34:e9:49:83:e9})}
+\imgplaceholder{Ảnh 3}{Kết quả lệnh \texttt{ifconfig} trên máy Attacker (\texttt{10.96.3.51}, MAC \texttt{e6:f0:bd:4a:fd:5d})}
+
+\subsection{Kiểm tra kết nối giữa các container bằng lệnh \texttt{ping} (0.25 điểm)}
+Kiểm tra kết nối giữa \texttt{User - Server}, \texttt{Attacker - User} và \texttt{Attacker - Server}:
+\imgplaceholder{Ảnh 4}{Kết quả \texttt{ping -c 3 10.96.3.20} từ User tới Server}
+\imgplaceholder{Ảnh 5}{Kết quả \texttt{ping -c 3 10.96.3.10} từ Attacker tới User}
+\imgplaceholder{Ảnh 6}{Kết quả \texttt{ping -c 3 10.96.3.20} từ Attacker tới Server}
+
+\subsection{Hiển thị thông tin bảng ARP Table trên máy User và Server (0.5 điểm)}
+Thực hiện lệnh \texttt{arp -n} trước khi tấn công:
+\imgplaceholder{Ảnh 7}{Bảng ARP Table trên User: \texttt{10.96.3.20} ánh xạ tới \texttt{3a:34:e9:49:83:e9}}
+\imgplaceholder{Ảnh 8}{Bảng ARP Table trên Server: \texttt{10.96.3.10} ánh xạ tới \texttt{42:b5:d7:b6:2a:07}}
+
+% =========================================================
+\section{Kịch bản 1 (2 điểm)}
+
+\subsection{Tìm gói tin máy tấn công gửi đi để thực hiện ARP Cache Poisoning (1 điểm)}
+Bắt gói tin trên card mạng bridge \texttt{br-a9ee650eda8a} bằng Wireshark (lọc \texttt{arp}) khi thực thi \texttt{python3 /attack/scenario1.py} trên \texttt{Attacker}.
+
+\imgplaceholder{Ảnh 9}{Gói tin ARP Reply giả mạo trên Wireshark (mở rộng Ethernet II và ARP)}
+
+\begin{itemize}
+    \item \textbf{Số thứ tự (No.):} \texttt{<Điền số No. từ Wireshark>}
+    \item \textbf{Địa chỉ nguồn:} Ethernet Src MAC \texttt{e6:f0:bd:4a:fd:5d} (\texttt{Attacker}); ARP Sender IP \texttt{10.96.3.20} (giả mạo \texttt{Server}); ARP Sender MAC \texttt{e6:f0:bd:4a:fd:5d}.
+    \item \textbf{Địa chỉ đích:} Ethernet Dst MAC \texttt{42:b5:d7:b6:2a:07} (\texttt{User}); ARP Target IP \texttt{10.96.3.10} (\texttt{User}); ARP Target MAC \texttt{42:b5:d7:b6:2a:07}.
+    \item \textbf{Loại gói tin:} \texttt{ARP Reply} (\texttt{op = 2} / \texttt{is-at}).
+    \item \textbf{Đặc điểm khác thường so với thông tin thực tế của mạng:} Gói tin khai báo địa chỉ IP của \texttt{Server} (\texttt{10.96.3.20}) gắn với địa chỉ MAC của \texttt{Attacker} (\texttt{e6:f0:bd:4a:fd:5d}), sai lệch hoàn toàn so với MAC thật của \texttt{Server} (\texttt{3a:34:e9:49:83:e9}). Đồng thời đây là gói ARP Reply được gửi đơn phương (unsolicited) dù trước đó \texttt{User} không gửi gói ARP Request nào để hỏi.
+\end{itemize}
+
+\subsection{Máy nào đã bị tấn công? Hậu quả trên máy nạn nhân là gì? (1 điểm)}
+\begin{itemize}
+    \item \textbf{Máy bị tấn công:} Máy \texttt{User} (\texttt{10.96.3.10}). Máy \texttt{Server} không bị ảnh hưởng trong Kịch bản 1.
+    \item \textbf{Hậu quả:} Bảng ARP Cache trên \texttt{User} bị đầu độc: mục \texttt{10.96.3.20} (\texttt{Server}) bị ghi đè thành MAC \texttt{e6:f0:bd:4a:fd:5d} (của \texttt{Attacker}) thay vì \texttt{3a:34:e9:49:83:e9}. Mọi gói tin mà \texttt{User} gửi tới \texttt{Server} sau đó đều bị chuyển hướng nhầm sang máy \texttt{Attacker}.
+\end{itemize}
+\imgplaceholder{Ảnh 10}{Kết quả \texttt{arp -n} trên User sau khi bị tấn công (\texttt{10.96.3.20 -> e6:f0:bd:4a:fd:5d})}
+
+% =========================================================
+\section{Kịch bản 3 (3 điểm)}
+
+\subsection{Tìm các gói tin máy tấn công gửi đi để ARP Cache Poisoning (1 điểm)}
+Trên \texttt{Attacker}, chạy \texttt{python3 /attack/kb3\_arp\_poison.py}. Script gửi liên tục (chu kỳ \texttt{0.5s}) hai gói \texttt{ARP Reply} (\texttt{op = 2}) giả mạo theo hai chiều:
+\begin{enumerate}
+    \item Gửi tới \texttt{User} (\texttt{10.96.3.10}, MAC \texttt{42:b5:d7:b6:2a:07}): khai báo \texttt{10.96.3.20 is at e6:f0:bd:4a:fd:5d} (giả mạo \texttt{Server}).
+    \item Gửi tới \texttt{Server} (\texttt{10.96.3.20}, MAC \texttt{3a:34:e9:49:83:e9}): khai báo \texttt{10.96.3.10 is at e6:f0:bd:4a:fd:5d} (giả mạo \texttt{User}).
+\end{enumerate}
+\imgplaceholder{Ảnh 11}{Các cặp gói ARP Reply giả mạo 2 chiều trên Wireshark}
+
+\subsection{Hậu quả của tấn công trên máy nạn nhân là gì? (1 điểm)}
+Cả hai máy \texttt{User} và \texttt{Server} đều bị đầu độc bảng ARP Cache: trên \texttt{User}, IP \texttt{10.96.3.20} trỏ về MAC \texttt{e6:f0:bd:4a:fd:5d}; trên \texttt{Server}, IP \texttt{10.96.3.10} cũng trỏ về MAC \texttt{e6:f0:bd:4a:fd:5d}. Toàn bộ lưu lượng TCP hai chiều giữa \texttt{User} và \texttt{Server} đều phải đi qua \texttt{Attacker}, tạo điều kiện cho tấn công \textbf{Man-in-the-Middle (MITM)} (nghe lén và sửa đổi dữ liệu).
+\imgplaceholder{Ảnh 12}{Bảng \texttt{arp -n} trên User và Server đều trỏ về MAC của Attacker}
+
+\subsection{Thay đổi thông điệp Server nhận được và giải thích (1 điểm)}
+
+\subsubsection*{Trước khi bị tấn công}
+\imgplaceholder{Ảnh 13}{User gửi thông điệp chữ thường qua \texttt{nc 10.96.3.20 10101} (vd: \texttt{hello server})}
+\imgplaceholder{Ảnh 14}{Server nhận nguyên vẹn thông điệp \texttt{hello server} qua \texttt{nc -lp 10101}}
+
+\subsubsection*{Sau khi bị tấn công}
+\imgplaceholder{Ảnh 15}{User gửi thông điệp chữ thường \texttt{hello server}}
+\imgplaceholder{Ảnh 16}{Server nhận thông điệp bị đổi thành chữ in hoa \texttt{HELLO SERVER}}
+
+\noindent
+\textbf{Nhận xét thay đổi và giải thích:}
+\begin{itemize}
+    \item \textbf{Nhận xét:} Trước khi bị tấn công, \texttt{Server} nhận nguyên vẹn thông điệp do \texttt{User} gửi (chữ thường). Sau khi bị tấn công, toàn bộ chữ cái trong thông điệp \texttt{Server} nhận được bị chuyển thành \textbf{chữ in hoa}.
+    \item \textbf{Giải thích:}
+    \begin{enumerate}
+        \item Nhờ tấn công ARP Cache Poisoning 2 chiều, mọi gói tin TCP giữa \texttt{User} và \texttt{Server} đều đi qua \texttt{Attacker}.
+        \item Trên \texttt{Attacker}, lệnh \texttt{sysctl net.ipv4.ip\_forward=0} tắt cơ chế chuyển tiếp tự động của kernel để gói gốc từ \texttt{User} không đi thẳng tới \texttt{Server}.
+        \item Script \texttt{mitm.py} bắt các gói TCP trên \texttt{eth0}. Với chiều \texttt{User -> Server}, nếu gói có payload (\texttt{pkt[TCP].payload}), script gọi \texttt{data.upper()} để đổi toàn bộ nội dung sang chữ hoa, xóa \texttt{IP.chksum} và \texttt{TCP.chksum} cũ để Scapy tự tính lại checksum hợp lệ rồi gửi gói mới tới \texttt{Server}. Chiều \texttt{Server -> User} được chuyển tiếp nguyên vẹn (tính lại checksum) để duy trì kết nối TCP.
+    \end{enumerate}
+\end{itemize}
+
+% =========================================================
+\section{Phòng chống tấn công (2 điểm)}
+
+\subsection{Lệnh định nghĩa ánh xạ ARP cố định trên máy User (0.5 điểm)}
+Lệnh thực hiện trên \texttt{User}:
+\begin{lstlisting}[language=bash]
+arp -s 10.96.3.20 3a:34:e9:49:83:e9
+\end{lstlisting}
+\imgplaceholder{Ảnh 17}{Thực hiện lệnh \texttt{arp -s} và kiểm tra \texttt{arp -n} (hiển thị cờ \texttt{CM}) trên User}
+
+\subsection{Kết quả tấn công và giải thích (1.5 điểm)}
+\begin{itemize}
+    \item \textbf{Kết quả:} Tấn công \textbf{không thành công} trên \texttt{User}.
+    \item \textbf{Giải thích:} Lệnh \texttt{arp -s} tạo một mục ánh xạ ARP tĩnh (Static ARP, có cờ \texttt{CM} trong \texttt{arp -n}) gắn cố định IP \texttt{10.96.3.20} với địa chỉ MAC thật của \texttt{Server} (\texttt{3a:34:e9:49:83:e9}). Các mục ARP tĩnh không bị ghi đè bởi các gói \texttt{ARP Reply} giả mạo từ \texttt{Attacker}, nên lưu lượng từ \texttt{User} vẫn đi đúng tới \texttt{Server}.
+\end{itemize}
+\imgplaceholder{Ảnh 18}{Kiểm tra \texttt{arp -n} trên User sau khi chạy lại tấn công: MAC của Server không bị thay đổi}
+
+\end{document}
