@@ -16,7 +16,10 @@
 | Server (`HostB`) | `Server` | `eth0` | `10.96.3.20/24` | `3a:34:e9:49:83:e9` |
 | Attacker (`HostM`) | `Attacker` | `eth0` | `10.96.3.51/24` | `e6:f0:bd:4a:fd:5d` |
 
-- **Card mạng bridge trên máy host (Wireshark):** `br-a9ee650eda8a`
+- **Card mạng bridge trên máy host (Wireshark):** Thay đổi theo mỗi lần tạo lại mạng `net-10.96.3.0` (hiện tại là `br-a9ee650eda8a`). Kiểm tra nhanh bằng lệnh:
+  ```bash
+  docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}'
+  ```
 - **Thư mục làm việc:** `Lab02.ARP_Cache_Poisonin/Lab02.ARP_Cache_Poisoning/arp_attack/`
 
 ---
@@ -33,23 +36,28 @@
 
 ## 3. Lệnh gọi Wireshark nhanh (chạy trên máy Host)
 
-> Nếu user chưa thuộc nhóm `wireshark` thì thêm `sudo` trước lệnh (ví dụ: `sudo wireshark ...`).
+> Nếu user chưa thuộc nhóm `wireshark` thì thêm `sudo` trước `wireshark`. Các lệnh dưới đây tự động lấy tên card `br-...` của mạng `net-10.96.3.0` nên không cần sửa tay khi dựng lại container.
 
+- **Kiểm tra tên card mạng bridge hiện tại:**
+  ```bash
+  BR=$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')
+  echo "$BR"
+  ```
 - **Mở Wireshark bắt ngay cho Kịch bản 1 (lọc sẵn `arp`):**
   ```bash
-  wireshark -i br-a9ee650eda8a -k -Y "arp" &
+  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp" &
   ```
 - **Mở Wireshark bắt ngay cho Kịch bản 3 (lọc sẵn `arp` và lưu lượng `nc` cổng `10101`):**
   ```bash
-  wireshark -i br-a9ee650eda8a -k -Y "arp or tcp.port == 10101" &
+  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp or tcp.port == 10101" &
   ```
 - **Mở Wireshark bắt toàn bộ trên bridge và tự động lưu ra file `.pcapng`:**
   ```bash
-  wireshark -i br-a9ee650eda8a -k -w kb1_capture.pcapng &
+  wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -w kb1_capture.pcapng &
   ```
 - **Hoặc bắt nhanh bằng `tcpdump` trên host rồi mở lại bằng Wireshark:**
   ```bash
-  sudo tcpdump -i br-a9ee650eda8a -n -w capture.pcap
+  sudo tcpdump -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -n -w capture.pcap
   ```
 
 ---
@@ -87,7 +95,7 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
 
 1. Trên máy host, mở Wireshark bằng lệnh:
    ```bash
-   wireshark -i br-a9ee650eda8a -k -Y "arp" &
+   wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp" &
    ```
 2. Trên container `Attacker`, chạy script tấn công:
    ```bash
@@ -111,7 +119,7 @@ ping -c 3 10.96.3.10   # từ Server / Attacker
    ```
 3. Trên máy host, mở Wireshark bắt gói:
    ```bash
-   wireshark -i br-a9ee650eda8a -k -Y "arp or tcp.port == 10101" &
+   wireshark -i "$(docker network inspect net-10.96.3.0 --format 'br-{{slice .Id 0 12}}')" -k -Y "arp or tcp.port == 10101" &
    ```
 4. Trên `Server` (Terminal 2), mở cổng lắng nghe:
    ```bash

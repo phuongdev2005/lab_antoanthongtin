@@ -78,7 +78,7 @@ Thực hiện lệnh \texttt{arp -n} trước khi tấn công:
 \section{Kịch bản 1 (2 điểm)}
 
 \subsection{Tìm gói tin máy tấn công gửi đi để thực hiện ARP Cache Poisoning (1 điểm)}
-Bắt gói tin trên card mạng bridge \texttt{br-a9ee650eda8a} bằng Wireshark (lọc \texttt{arp}) khi thực thi \texttt{python3 /attack/scenario1.py} trên \texttt{Attacker}.
+Bắt gói tin trên card mạng bridge của mạng \texttt{net-10.96.3.0} (\texttt{br-<12 ký tự đầu ID mạng>}, kiểm tra bằng \texttt{docker network inspect net-10.96.3.0 --format 'br-\{\{slice .Id 0 12\}\}'}) bằng Wireshark (lọc \texttt{arp}) khi thực thi \texttt{python3 /attack/scenario1.py} trên \texttt{Attacker}.
 
 \imgplaceholder{Ảnh 9}{Gói tin ARP Reply giả mạo trên Wireshark (mở rộng Ethernet II và ARP)}
 
